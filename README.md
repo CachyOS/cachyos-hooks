@@ -30,10 +30,30 @@ The VM test used a staged copy in `/usr/share/libalpm/hooks/` and covered a
 guest without Snapper.
 
 The provider's `/usr/bin/cachyos-boot-check begin` command must write the
-pending record before returning success. Pacman aborts a matching transaction
-before changing packages if that command fails. An EFI-only update, kernel
-removal, or configuration change without a verified rebuild can leave the
-deployment pending until the provider verifies a full rebuild.
+pending record before returning success. Read the matched pacman targets from
+standard input and include them in the evidence for this transaction. Pacman
+aborts a matching transaction before changing packages if `begin` fails. An
+EFI-only update, kernel removal, or configuration change without a verified
+rebuild can leave the deployment pending until the provider verifies a full rebuild.
+
+### Evidence for targeted kernel rebuilds
+
+A kernel selected for rebuild needs fresh evidence from the current transaction,
+including when pacman reinstalls the same version. Limine's proposed optional
+mkinitcpio helper supplies the hashes of the images it rebuilt. The provider can
+reuse an earlier verified record for a kernel outside the affected set after
+checking that its inputs, deployed files, and menu entry still match.
+
+`boot_deployment.py` checks that the fresh and retained evidence covers all
+required kernels. The provider must establish which transaction ran and that the
+prior record was complete on the same root and boot filesystems. The provider
+must also supply verified shared and per-kernel inputs and check the selected
+boot entry. If the evidence for a required kernel is missing, leave verification
+pending. The reconciliation code is exercised by the VM prototype. A deployable
+provider still needs a supported inventory that covers the installed generator,
+hooks and configuration.
+
+Run the reconciliation tests with `python3 -B -m unittest discover -s tests`.
 
 A checker-only update can proceed if the package owns no matched paths and
 the transaction changes no tracked boot inputs. A bundled upgrade that changes

@@ -46,3 +46,4 @@ Description = Mark boot deployment pending
 When = PreTransaction
 AbortOnFail
 Exec = /usr/bin/cachyos-boot-check begin
+NeedsTargets
