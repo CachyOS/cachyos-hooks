@@ -30,8 +30,9 @@ The VM test used a staged copy in `/usr/share/libalpm/hooks/` and covered a
 guest without Snapper.
 
 The provider's `/usr/bin/cachyos-boot-check begin` command must write the
-pending record before returning success. Read the matched pacman targets from
-standard input and include them in the evidence for this transaction. Pacman
+pending record before returning success. The hook passes matched pacman targets
+on standard input. The provider can use them as evidence for this transaction.
+Without verified targets, require fresh builds for all required kernels. Pacman
 aborts a matching transaction before changing packages if `begin` fails. An
 EFI-only update, kernel removal, or configuration change without a verified
 rebuild can leave the deployment pending until the provider verifies a full rebuild.
