@@ -1,0 +1,49 @@
+# Opt in only with a boot-check provider that supports the begin command.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = boot/amd-ucode.img
+Target = boot/intel-ucode.img
+Target = etc/boot/hooks/*
+Target = etc/default/limine
+Target = etc/limine-entry-tool.conf
+Target = etc/limine-entry-tool.d/*
+Target = etc/mkinitcpio.conf
+Target = etc/mkinitcpio.conf.d/*
+Target = etc/pacman.d/hooks/90-mkinitcpio-install.hook
+Target = usr/bin/cachyos-boot-check
+Target = usr/bin/cryptsetup
+Target = usr/bin/lvm
+Target = usr/lib/firmware/*
+Target = usr/lib/initcpio/*
+Target = usr/lib/limine/*
+Target = usr/lib/modules/*/extramodules/
+Target = usr/lib/modules/*/modules.builtin
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/systemd/systemd
+Target = usr/share/libalpm/hooks/*limine*.hook
+Target = usr/share/libalpm/scripts/limine-*
+Target = usr/share/limine/BOOT*.EFI
+Target = usr/share/limine-entry-tool.d/*
+Target = usr/src/*/dkms.conf
+
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = limine
+Target = limine-dev
+Target = limine-git
+Target = limine-mkinitcpio-hook
+Target = limine-mkinitcpio-hook-git
+Target = mkinitcpio
+Target = mkinitcpio-git
+
+[Action]
+Description = Mark boot deployment pending
+When = PreTransaction
+AbortOnFail
+Exec = /usr/bin/cachyos-boot-check begin
