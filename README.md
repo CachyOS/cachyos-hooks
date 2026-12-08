@@ -16,14 +16,24 @@ po/ | Translations of the `cachyos-reboot-required` notification (gettext domain
 
 ## Opt-in Limine deployment tracking
 
-The example pre-transaction hook marks the existing boot deployment pending
-before pacman changes Limine, mkinitcpio, or kernel build inputs. Its early
-filename orders it ahead of the standard Limine removal and deployment hooks.
+The example pre-transaction hook marks the deployment pending for Limine's
+mkinitcpio rebuild and deployment triggers and the additional paths listed in
+the hook. Its filename orders it before the standard Limine removal and
+deployment hooks. The provider is responsible for verifying the full set of
+boot inputs, including changes made outside pacman.
 [Pending deployment hook](examples/05-cachyos-boot-deployment-pending.hook)
 
-Enable it only with a compatible Limine/mkinitcpio deployment provider.
+The package leaves this example inactive. Enable it only when a compatible
+provider supports this hook and its installation directory. The tested
+location is `/usr/share/libalpm/hooks/05-cachyos-boot-deployment-pending.hook`.
 The provider's `/usr/bin/cachyos-boot-check begin` command must write the
-pending record before returning success. If it fails, including when the
-command is absent or incompatible, pacman aborts the matching transaction
-before modifying packages. A successful rebuild is responsible for providing
-completion evidence. The example is installed only when explicitly enabled.
+pending record before returning success. Pacman aborts a matching transaction
+before changing packages if that command fails. An EFI-only update, kernel
+removal, or configuration change without a verified rebuild can leave the
+deployment pending until the provider verifies a full rebuild.
+
+To disable the hook, rename the active file so its name no longer ends in
+`.hook`. This also applies when switching bootloaders or before a chroot
+repair that cannot verify the boot partition. Re-enable the hook once the
+provider can inspect the supported installation again. Have it verify a
+full rebuild before relying on reboot advice after repair.
