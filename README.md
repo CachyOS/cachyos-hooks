@@ -31,11 +31,14 @@ guest without Snapper.
 
 The provider's `/usr/bin/cachyos-boot-check begin` command must write the
 pending record before returning success. The hook passes matched pacman targets
-on standard input. The provider can use them as evidence for this transaction.
-Without verified targets, require fresh builds for all required kernels. Pacman
-aborts a matching transaction before changing packages if `begin` fails. An
-EFI-only update, kernel removal, or configuration change without a verified
-rebuild can leave the deployment pending until the provider verifies a full rebuild.
+on standard input. Compared with the earlier pending hook, this version requires
+`begin` to read through end of input before exiting, even if it discards the
+targets. A large list can otherwise cause pacman to abort with a pipe error.
+The provider can use the targets as evidence for this transaction. Without
+verified targets, require fresh builds for all required kernels. Pacman aborts
+a matching transaction before changing packages if `begin` fails. An EFI-only
+update, kernel removal, or configuration change without a verified rebuild can
+leave the deployment pending until the provider verifies a full rebuild.
 
 ### Evidence for targeted kernel rebuilds
 

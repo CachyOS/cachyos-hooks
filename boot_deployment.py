@@ -5,6 +5,10 @@ from dataclasses import dataclass
 import re
 
 
+class UnverifiedDeployment(ValueError):
+    """The currently installed kernels lack sufficient deployment evidence."""
+
+
 @dataclass(frozen=True)
 class KernelEvidence:
     release: str
@@ -14,9 +18,10 @@ class KernelEvidence:
     entry_sha256: str
     package_version: str
 
-
-class UnverifiedDeployment(ValueError):
-    """The currently installed kernels lack sufficient deployment evidence."""
+    def __post_init__(self):
+        for name, value in vars(self).items():
+            if not isinstance(value, str) or not value.strip():
+                raise UnverifiedDeployment(f"Missing or invalid kernel evidence: {name}.")
 
 
 _KERNEL_TARGET = re.compile(
@@ -107,7 +112,7 @@ def reused_kernels(
         raise UnverifiedDeployment("There is no verified previous deployment to reuse.")
     if current.keys() != previous.keys():
         raise UnverifiedDeployment("The installed kernel package set changed.")
-    if not shared_inputs_match:
+    if shared_inputs_match is not True:
         raise UnverifiedDeployment("The shared boot inputs changed or could not be verified.")
     if targets is None:
         raise UnverifiedDeployment("The transaction's rebuild targets are unavailable.")

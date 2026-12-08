@@ -83,6 +83,20 @@ class ReuseTests(unittest.TestCase):
         with self.assertRaisesRegex(UnverifiedDeployment, "shared boot inputs changed"):
             self.reconcile(shared_inputs_match=False)
 
+    def test_shared_input_agreement_must_be_explicit(self):
+        for value in ("false", 1, None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(UnverifiedDeployment, "shared boot inputs changed"):
+                    self.reconcile(shared_inputs_match=value)
+
+    def test_kernel_evidence_requires_all_fields(self):
+        standard = self.previous["linux-cachyos"]
+        for field in vars(standard):
+            for value in ("", " ", None, 1):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaisesRegex(UnverifiedDeployment, field):
+                        replace(standard, **{field: value})
+
     def test_untouched_kernel_must_match_all_of_its_previous_evidence(self):
         standard = self.previous["linux-cachyos"]
         for field in vars(standard):

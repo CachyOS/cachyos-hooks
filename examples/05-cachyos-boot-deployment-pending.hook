@@ -1,4 +1,4 @@
-# Opt in only with a boot-check provider that supports the begin command.
+# Opt in only with a boot-check provider whose begin command reads all stdin.
 [Trigger]
 Type = Path
 Operation = Install
