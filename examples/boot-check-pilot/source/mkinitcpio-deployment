@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Adapt Limine's optional completion hook to the offline VM checker.
+set -euo pipefail
+
+case "${1:-}" in
+    prepare|complete)
+        action=$1
+        shift
+        exec /usr/bin/cachyos-boot-check "deployment-$action" "$@"
+        ;;
+    *)
+        printf '%s\n' 'Expected prepare or complete.' >&2
+        exit 2
+        ;;
+esac

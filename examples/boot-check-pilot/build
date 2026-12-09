@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Assemble and build the exact source archive used by the disposable pilot.
+set -euo pipefail
+umask 022
+
+[[ $EUID != 0 && $# -le 1 ]] || {
+    printf '%s\n' 'Run as a regular user: examples/boot-check-pilot/build [output-directory]' >&2
+    exit 2
+}
+
+pilot=$(cd -- "$(dirname -- "$0")" && pwd -P)
+repo=$(git -C "$pilot" rev-parse --show-toplevel)
+revision=c1beabf322545dc0abb20b25b24071898c63b3e6
+name=cachyos-boot-check-pilot-0.1.0
+output=$(realpath -m -- "${1:-$PWD}")
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+source_dir="$work/source/$name"
+build_dir="$work/build"
+mkdir -p -- "$source_dir" "$build_dir" "$output"
+
+export SOURCE_DATE_EPOCH
+SOURCE_DATE_EPOCH=$(git -C "$repo" show -s --format=%ct "$revision")
+cp -a -- "$pilot/source/." "$source_dir/"
+git -C "$repo" archive "$revision" boot_deployment.py tests/test_boot_deployment.py \
+    | tar -xf - -C "$source_dir"
+git -C "$repo" show "$revision:examples/05-cachyos-boot-deployment-pending.hook" \
+    >"$source_dir/05-cachyos-boot-deployment-pending.hook"
+
+tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
+    -C "$work/source" -cf - "$name" | gzip -n >"$work/$name.tar.gz"
+install -m644 "$pilot/PKGBUILD" "$build_dir/PKGBUILD"
+ln -s "../$name.tar.gz" "$build_dir/$name.tar.gz"
+(
+    cd -- "$build_dir"
+    PKGDEST="$output" SRCDEST="$build_dir" BUILDDIR="$build_dir" \
+        makepkg --cleanbuild --clean --check --nosign
+)
+install -m644 "$work/$name.tar.gz" "$output/"
+sha256sum -- "$output/$name.tar.gz"

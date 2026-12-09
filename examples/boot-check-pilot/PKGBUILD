@@ -1,0 +1,35 @@
+# Local package for the fixed, disposable CachyOS boot verification profile.
+pkgname=cachyos-boot-check-pilot
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Boot deployment checker pilot for the disposable CachyOS test profile'
+arch=('any')
+url='https://github.com/CachyOS/distribution/issues/656'
+license=('GPL-3.0-or-later')
+depends=('bash' 'efibootmgr' 'mkinitcpio' 'pacman' 'python' 'util-linux')
+options=('!strip')
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('42b33118cf515a2a2786aa86028c34c454cb183a77b6f62fb20f258ab6ae79b0')
+
+check() {
+  cd "$pkgname-$pkgver"
+  bash -n mkinitcpio-deployment
+  python -B -m unittest discover -s tests
+  python -B -m unittest discover -s validator
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  local libdir="$pkgdir/usr/lib/$pkgname"
+  local docdir="$pkgdir/usr/share/doc/$pkgname"
+
+  install -Dm755 checker.py "$libdir/checker.py"
+  install -Dm644 boot_deployment.py "$libdir/boot_deployment.py"
+  install -d "$libdir/validator" "$pkgdir/usr/bin"
+  install -m644 validator/{__init__,artifacts,check,checker_inputs,topology,transaction}.py "$libdir/validator/"
+  ln -s "../lib/$pkgname/checker.py" "$pkgdir/usr/bin/cachyos-boot-check"
+  install -Dm644 README.md "$docdir/README.md"
+  install -Dm644 05-cachyos-boot-deployment-pending.hook \
+    "$libdir/integration/05-cachyos-boot-deployment-pending.hook"
+  install -Dm644 mkinitcpio-deployment "$libdir/integration/mkinitcpio-deployment"
+}
