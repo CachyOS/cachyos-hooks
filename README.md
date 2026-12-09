@@ -13,3 +13,12 @@ lsb-release.hook | Runs `cachyos-branding` script after package `lsb-release` ha
 os-release.hook | Runs `cachyos-branding` scirpt after package `filesystem` has been updated.
 update-initramfs | Helper script for autodetecting and using installed initramfs generator
 po/ | Translations of the `cachyos-reboot-required` notification (gettext domain `cachyos-reboot-required`).
+
+Install the pending hook at `/etc/pacman.d/hooks/05-cachyos-boot-deployment-pending.hook`
+to opt in to deployment tracking with a compatible provider. With tracking active,
+the reboot hook checks changes to boot files and checks before recommending a reboot.
+It calls `/usr/bin/cachyos-boot-check --protocol=1 --pacman-hook`.
+A missing or inconclusive result produces a warning instead of a recommendation.
+
+Run `bash tests/reboot-required.sh` to exercise terminal and desktop messages with
+mock validation results and desktop sessions.

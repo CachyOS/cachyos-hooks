@@ -36,8 +36,29 @@ Target = booster*
 Target = dracut*
 Target = winesync-dkms
 
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/lib/modules/*/modules.builtin
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/modules/*/extramodules/
+Target = usr/lib/initcpio/*
+Target = usr/lib/dracut/*
+Target = usr/lib/booster/*
+Target = usr/lib/firmware/*
+Target = usr/src/*/dkms.conf
+Target = usr/lib/systemd/systemd
+Target = usr/bin/cryptsetup
+Target = usr/bin/lvm
+Target = boot/amd-ucode.img
+Target = boot/intel-ucode.img
+Target = usr/bin/limine-install
+Target = usr/share/limine/BOOT*.EFI
+
 [Action]
-Description = Check if user should be informed about rebooting after certain system package upgrades.
+Description = Check boot consistency and whether to recommend rebooting.
 When = PostTransaction
 NeedsTargets
 Exec = /usr/share/libalpm/scripts/cachyos-reboot-required
