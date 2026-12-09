@@ -33,7 +33,10 @@ mkinitcpio completion interface and activate the components in this order.
 2. Install the pending hook in `/etc/pacman.d/hooks/`.
 3. Enable the provider's `/usr/lib/limine/mkinitcpio-deployment` helper.
 
-Verify a full rebuild before relying on reboot advice.
+Verify a full rebuild before relying on reboot advice. Each advisory you use
+must consult `/usr/bin/cachyos-boot-check`. Use a checker-aware
+`cachyos-reboot-required` for the pacman notification and a checker-aware
+`cachy-update` for the updater's reboot prompt.
 
 The hook calls `/usr/bin/cachyos-boot-check begin` and passes matched pacman
 targets on standard input. `begin` must drain the stream even if it discards
