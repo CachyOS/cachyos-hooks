@@ -13,6 +13,9 @@ lsb-release.hook | Runs `cachyos-branding` script after package `lsb-release` ha
 os-release.hook | Runs `cachyos-branding` scirpt after package `filesystem` has been updated.
 update-initramfs | Helper script for autodetecting and using installed initramfs generator
 po/ | Translations of the `cachyos-reboot-required` notification (gettext domain `cachyos-reboot-required`).
+boot_deployment.py | Reference helper for checking fresh and retained kernel evidence in a verification provider.
+examples/ | Opt-in hooks for provider integration.
+tests/ | Unit tests for kernel evidence reconciliation.
 
 ## Opt-in Limine deployment tracking
 
@@ -23,11 +26,14 @@ deployment hooks. The provider is responsible for verifying the full set of
 boot inputs, including changes made outside pacman.
 [Pending deployment hook](examples/05-cachyos-boot-deployment-pending.hook)
 
-The package leaves this example inactive. The opt-in requires a compatible
-checker and the Limine completion helper. Install the hook first, normally in
-`/etc/pacman.d/hooks/`, then enable `/usr/lib/limine/mkinitcpio-deployment`.
-Verify a full rebuild before relying on reboot advice. The VM pilot tested
-this order on a guest without Snapper. [VM packaging pilot](https://github.com/CachyOS/cachyos-hooks/pull/29)
+The example is for provider integration. Use a Limine build with the
+mkinitcpio completion interface and activate the components in this order.
+
+1. Install a compatible provider of `/usr/bin/cachyos-boot-check`.
+2. Install the pending hook in `/etc/pacman.d/hooks/`.
+3. Enable the provider's `/usr/lib/limine/mkinitcpio-deployment` helper.
+
+Verify a full rebuild before relying on reboot advice.
 
 The hook calls `/usr/bin/cachyos-boot-check begin` and passes matched pacman
 targets on standard input. `begin` must drain the stream even if it discards
@@ -43,17 +49,17 @@ A kernel selected for rebuild needs fresh evidence from the current transaction,
 including when pacman reinstalls the same version. The Limine completion helper
 receives the hashes of the images Limine rebuilt. The provider uses the effective
 transaction targets to decide which kernels needed fresh output. Without verified
-targets, require fresh builds for all required kernels. [Limine helper interface](https://gitlab.com/Zesko/limine-entry-tool/-/merge_requests/72)
+targets, require fresh builds for all required kernels.
 
-`boot_deployment.py` checks that the fresh and retained evidence covers all
-required kernels. The provider must establish which transaction ran and that the
-prior record was complete on the same root and boot filesystems. For an untouched
-kernel, it must verify that the shared inputs, per-kernel inputs, deployed files,
-and menu entry still match that record. It must check the selected boot entry
-and that both the pending hook and completion helper were active. If any evidence
-is missing, leave verification pending. The VM prototype provides this evidence
-for its fixed profile. A deployable provider still needs a supported inventory of
-the inputs used by mkinitcpio and its hooks.
+`boot_deployment.py` is reference code for provider developers. A provider
+supplies the runtime executable and can use this helper to check whether the
+evidence covers all required kernels. It must establish which transaction
+ran and that the prior record was complete on the same root and boot
+filesystems. For an untouched kernel, it must verify that the shared inputs,
+per-kernel inputs, deployed files, and menu entry still match that record. It
+must check the selected boot entry and that both the pending hook and
+completion helper were active. If any evidence is missing, leave verification
+pending.
 
 For reuse, bind the recorded input inventory to the producer profile, deployment
 generation, kernel release and image hashes. The inventory must cover the
@@ -77,6 +83,6 @@ both before removing the checker, switching bootloaders, or repairing a system
 whose boot partition the checker cannot verify. When re-enabling the integration,
 verify a full rebuild before relying on reboot advice.
 
-With Snapper, the marker's current filename sorts ahead of the snapshot and
-boot-lock wait hooks. Validate the ordering and lock wait policy for that
-layout before enabling this example there.
+With Snapper, this example sorts ahead of the snapshot and boot-lock wait
+hooks. Leave the example inactive on that layout until the provider
+integration establishes the correct snapshot and lock ordering.
