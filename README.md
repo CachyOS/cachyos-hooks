@@ -23,39 +23,37 @@ deployment hooks. The provider is responsible for verifying the full set of
 boot inputs, including changes made outside pacman.
 [Pending deployment hook](examples/05-cachyos-boot-deployment-pending.hook)
 
-The package leaves this example inactive. Enable it only when a compatible
-provider supports this hook and its installation directory. For a manual
-opt-in, use the administrator hook directory, normally `/etc/pacman.d/hooks/`.
-The VM test used a staged copy in `/usr/share/libalpm/hooks/` and covered a
-guest without Snapper.
+The package leaves this example inactive. The opt-in requires a compatible
+checker and the Limine completion helper. Install the hook first, normally in
+`/etc/pacman.d/hooks/`, then enable `/usr/lib/limine/mkinitcpio-deployment`.
+Verify a full rebuild before relying on reboot advice. The VM pilot tested
+this order on a guest without Snapper. [VM packaging pilot](https://github.com/CachyOS/cachyos-hooks/pull/29)
 
-The provider's `/usr/bin/cachyos-boot-check begin` command must write the
-pending record before returning success. The hook passes matched pacman targets
-on standard input. Compared with the earlier pending hook, this version requires
-`begin` to read through end of input before exiting, even if it discards the
-targets. This lets pacman send the full list even when it is large.
-The provider can use the targets as evidence for this transaction. Without
-verified targets, require fresh builds for all required kernels. Pacman aborts
-a matching transaction before changing packages if `begin` fails. An EFI-only
-update, kernel removal, or configuration change without a verified rebuild can
-leave the deployment pending until the provider verifies a full rebuild.
+The hook calls `/usr/bin/cachyos-boot-check begin` and passes matched pacman
+targets on standard input. `begin` must drain the stream even if it discards
+the targets. Before returning success, it must write the pending record and bind
+the evidence to the active transaction. Pacman aborts a matching transaction
+before changing packages if `begin` fails. An EFI-only update, kernel removal,
+or configuration change without a verified rebuild can leave the deployment
+pending until the provider verifies a full rebuild.
 
 ### Evidence for targeted kernel rebuilds
 
 A kernel selected for rebuild needs fresh evidence from the current transaction,
-including when pacman reinstalls the same version. Limine's proposed optional
-mkinitcpio helper supplies the hashes of the images it rebuilt. The provider can
-reuse an earlier verified record for a kernel outside the affected set after
-checking that its inputs, deployed files, and menu entry still match.
+including when pacman reinstalls the same version. The Limine completion helper
+receives the hashes of the images Limine rebuilt. The provider uses the effective
+transaction targets to decide which kernels needed fresh output. Without verified
+targets, require fresh builds for all required kernels. [Limine helper interface](https://gitlab.com/Zesko/limine-entry-tool/-/merge_requests/72)
 
 `boot_deployment.py` checks that the fresh and retained evidence covers all
 required kernels. The provider must establish which transaction ran and that the
-prior record was complete on the same root and boot filesystems. The provider
-must also supply verified shared and per-kernel inputs and check the selected
-boot entry. If the evidence for a required kernel is missing, leave verification
-pending. The reconciliation code is exercised by the VM prototype. A deployable
-provider still needs a supported inventory that covers the installed generator,
-hooks and configuration.
+prior record was complete on the same root and boot filesystems. For an untouched
+kernel, it must verify that the shared inputs, per-kernel inputs, deployed files,
+and menu entry still match that record. It must check the selected boot entry
+and that both the pending hook and completion helper were active. If any evidence
+is missing, leave verification pending. The VM prototype provides this evidence
+for its fixed profile. A deployable provider still needs a supported inventory of
+the inputs used by mkinitcpio and its hooks.
 
 Run the reconciliation tests with `python3 -B -m unittest discover -s tests`.
 
@@ -63,13 +61,14 @@ A checker-only update can proceed if the package owns no matched paths and
 the transaction changes no tracked boot inputs. A bundled upgrade that changes
 tracked files still runs the installed checker before package writes.
 
-To disable a manually installed hook, rename the file so its name no longer
-ends in `.hook`. For a package-managed hook in `/usr/share/libalpm/hooks/`,
-mask it with a same-name symlink to `/dev/null` in the administrator hook
-directory. Disable the hook before removing its provider, switching
-bootloaders, or attempting a chroot repair that cannot verify the boot
-partition. Re-enable it once the provider can inspect the supported
-installation, and verify a full rebuild before relying on reboot advice.
+Disable the Limine completion helper before disabling the pending hook. Otherwise
+the helper may stop an image build when it cannot find the pending record. To
+disable a manually installed hook, rename it so the name no longer ends in
+`.hook`. For a package-managed hook in `/usr/share/libalpm/hooks/`, mask it with
+a same-name symlink to `/dev/null` in the administrator hook directory. Disable
+both before removing the checker, switching bootloaders, or repairing a system
+whose boot partition the checker cannot verify. When re-enabling the integration,
+verify a full rebuild before relying on reboot advice.
 
 With Snapper, the marker's current filename sorts ahead of the snapshot and
 boot-lock wait hooks. Validate the ordering and lock wait policy for that
