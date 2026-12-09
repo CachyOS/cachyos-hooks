@@ -10,11 +10,10 @@ export TEXTDOMAIN=cachyos-reboot-required
 
 _notify() {
     local header=$"CachyOS Update"
-    local title=$"Reboot recommended!"
-    local msg=$"Reboot is recommended due to the upgrade of core system package(s)."
+    local level=$1 icon=$2 title=$3 msg=$4
 
     # at TTY
-    echo "==> INFO: $msg" >&2
+    printf '==> %s: %s\n' "$level" "$msg" >&2
 
     for user in $(users | sed 's| |\n|g' | sort | uniq); do
         # If no notification daemon is running (e.g. a TTY-only login), the call below makes the bus try to
@@ -30,7 +29,7 @@ _notify() {
             Notify susssasa\{sv\}i \
             "$header" \
             0 \
-            system-reboot \
+            "$icon" \
             "$title" \
             "$msg" \
             0 \
@@ -40,21 +39,62 @@ _notify() {
     exit 0
 }
 
-while read -r target; do
+_check_boot() {
+    local reply_fd reply_pid reply status=0
+    [[ -x /usr/bin/cachyos-boot-check ]] || return 2
+
+    # Keep the final newline and reject NULs. Command substitution loses both.
+    exec {reply_fd}< <(/usr/bin/cachyos-boot-check --protocol=1 --pacman-hook) || return 2
+    reply_pid=$!
+    if IFS= read -r -d '' reply <&"$reply_fd"; then
+        reply=''
+    fi
+    exec {reply_fd}<&-
+    wait "$reply_pid" || status=$?
+
+    case "$status:$reply" in
+        "0:"$'cachyos-boot-check-v1:valid\n') return 0 ;;
+        "1:"$'cachyos-boot-check-v1:invalid\n') return 1 ;;
+        *) return 2 ;;
+    esac
+}
+
+boot_changed=false
+reboot_recommended=false
+while IFS= read -r target; do
     case "$target" in
-        "$kernelname") _notify;;
+        */*) boot_changed=true ;;
+        "$kernelname") reboot_recommended=true ;;
         nvidia)
-            [ "$kernelname" = "linux" ] && _notify;;
+            [[ "$kernelname" == linux ]] && reboot_recommended=true ;;
         nvidia-lts)
-            [ "$kernelname" = "linux-lts" ] && _notify;;
+            [[ "$kernelname" == linux-lts ]] && reboot_recommended=true ;;
         linux-cachyos-nvidia*)
-            [[ "$kernelname" = linux-cachyos* ]] && _notify;;
+            [[ "$kernelname" == linux-cachyos* ]] && reboot_recommended=true ;;
         btrfs-progs)
-            [ -n "$(mount -t btrfs)" ] && _notify || : ;;
+            [[ -n "$(mount -t btrfs)" ]] && reboot_recommended=true ;;
         xfsprogs)
-            [ -n "$(mount -t xfs)" ] && _notify || : ;;
+            [[ -n "$(mount -t xfs)" ]] && reboot_recommended=true ;;
         e2fsprogs)
-            [ -n "$(mount -t ext4)" ] && _notify || : ;;
-        *) _notify ;;
+            [[ -n "$(mount -t ext4)" ]] && reboot_recommended=true ;;
+        *) reboot_recommended=true ;;
     esac
 done
+
+# The administrator-installed pending hook opts this system into verification.
+if [[ -f /etc/pacman.d/hooks/05-cachyos-boot-deployment-pending.hook ]] &&
+    { "$boot_changed" || "$reboot_recommended"; }; then
+    status=0
+    _check_boot || status=$?
+    case "$status" in
+        1) _notify WARNING dialog-warning $"Boot deployment check failed" \
+            $"Boot consistency checks found a problem. Repair and verify the boot configuration before rebooting." ;;
+        2) _notify WARNING dialog-warning $"Boot deployment could not be verified" \
+            $"Verify the boot configuration before rebooting." ;;
+    esac
+fi
+
+if "$reboot_recommended"; then
+    _notify INFO system-reboot $"Reboot recommended!" \
+        $"Reboot is recommended due to the upgrade of core system package(s)."
+fi

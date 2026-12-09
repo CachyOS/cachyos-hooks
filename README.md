@@ -2,6 +2,15 @@
 
 Pacman hooks for setting up system identification files and other features of CachyOS.
 
+Install the pending hook at `/etc/pacman.d/hooks/05-cachyos-boot-deployment-pending.hook`
+to opt in to deployment tracking with a compatible provider. With tracking active,
+the reboot hook checks changes to boot files and checks before recommending a reboot.
+It calls `/usr/bin/cachyos-boot-check --protocol=1 --pacman-hook`.
+A missing or inconclusive result produces a warning instead of a recommendation.
+
+Run `bash tests/reboot-required.sh` to exercise terminal and desktop messages with
+mock validation results and desktop sessions.
+
 File name | Description
 :--- | :---
 cachyos-branding | Fixes files like `os-release`, `lsb-release`, `issues` for CachyOS.

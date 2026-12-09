@@ -21,10 +21,28 @@ msgstr ""
 msgid "CachyOS Update"
 msgstr "CachyOS Update"
 
-#: cachyos-reboot-required:13
+#: cachyos-reboot-required:91
+msgid "Boot deployment check failed"
+msgstr ""
+
+#: cachyos-reboot-required:92
+msgid ""
+"Boot consistency checks found a problem. Repair and verify the boot "
+"configuration before rebooting."
+msgstr ""
+
+#: cachyos-reboot-required:93
+msgid "Boot deployment could not be verified"
+msgstr ""
+
+#: cachyos-reboot-required:94
+msgid "Verify the boot configuration before rebooting."
+msgstr ""
+
+#: cachyos-reboot-required:99
 msgid "Reboot recommended!"
 msgstr "再起動してください"
 
-#: cachyos-reboot-required:14
+#: cachyos-reboot-required:100
 msgid "Reboot is recommended due to the upgrade of core system package(s)."
 msgstr "重要なシステムパッケージが更新されました。更新内容を適切に反映させるため、再起動を行ってください。"
