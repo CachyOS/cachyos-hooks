@@ -25,7 +25,7 @@ class KernelEvidence:
 
 
 _KERNEL_TARGET = re.compile(
-    r"usr/lib/modules/([A-Za-z0-9][A-Za-z0-9._+-]*)/(?:modules\.builtin|vmlinuz)"
+    r"usr/lib/modules/([A-Za-z0-9][A-Za-z0-9._+-]*)/(?:modules\.builtin|vmlinuz|extramodules/)"
 )
 
 
@@ -89,8 +89,10 @@ def reused_kernels(
 ) -> frozenset[str]:
     """Return the kernels covered by trusted earlier evidence after a targeted build.
 
-    The caller establishes the validity of the transaction, current state,
-    and previous deployment before passing that evidence here.
+    The caller authenticates the transaction and build report, checks current
+    artifacts, and revalidates the previous deployment's input inventory before
+    passing that evidence here. The input and entry digests must refer to the
+    same audited producer profile in both deployments.
     """
     if not manifest:
         raise UnverifiedDeployment("The deployment manifest contains no fresh kernel builds.")

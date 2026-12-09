@@ -70,6 +70,18 @@ class ReuseTests(unittest.TestCase):
         reused = self.reconcile(targets=[module_path("6.18.2-cachyos-lts")])
         self.assertEqual(reused, frozenset({"linux-cachyos"}))
 
+    def test_two_kernel_targets_can_reuse_a_third_kernel(self):
+        standard = self.current["linux-cachyos"]
+        other = replace(standard, release="6.19.1-other")
+        self.previous["linux-other"] = self.current["linux-other"] = other
+        self.targets.append(module_path(standard.release, "extramodules/"))
+        self.manifest["linux-cachyos"] = fresh_build(standard)
+        self.assertEqual(self.reconcile(), frozenset({"linux-other"}))
+
+        del self.manifest["linux-cachyos"]
+        with self.assertRaisesRegex(UnverifiedDeployment, "targeted kernels: linux-cachyos"):
+            self.reconcile()
+
     def test_installed_package_set_must_match_the_previous_deployment(self):
         self.previous.pop("linux-cachyos")
         with self.assertRaisesRegex(UnverifiedDeployment, "kernel package set changed"):
@@ -115,7 +127,7 @@ class ReuseTests(unittest.TestCase):
 
     def test_shared_and_unrecognized_targets_cannot_support_reuse(self):
         for target in (
-            "mkinitcpio", "etc/mkinitcpio.conf", module_path("6.18.3-cachyos-lts", "extramodules/")
+            "mkinitcpio", "etc/mkinitcpio.conf", module_path("6.18.3-cachyos-lts", "other/")
         ):
             with self.subTest(target=target):
                 with self.assertRaisesRegex(UnverifiedDeployment, "outside known kernel paths"):

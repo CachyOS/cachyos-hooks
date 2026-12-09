@@ -55,6 +55,13 @@ is missing, leave verification pending. The VM prototype provides this evidence
 for its fixed profile. A deployable provider still needs a supported inventory of
 the inputs used by mkinitcpio and its hooks.
 
+For reuse, bind the recorded input inventory to the producer profile, deployment
+generation, kernel release and image hashes. The inventory must cover the
+effective configuration, the selected files, and discovery results such as an
+optional file being absent. Revalidate these observations against the current
+system before comparing digests. A changed shared observation can require a new
+build for several kernels. An unverified observation leaves reuse pending.
+
 Run the reconciliation tests with `python3 -B -m unittest discover -s tests`.
 
 A checker-only update can proceed if the package owns no matched paths and
