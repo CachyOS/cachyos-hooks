@@ -16,7 +16,8 @@ _notify() {
     # at TTY
     echo "==> INFO: $msg" >&2
 
-    for user in $(users | sed 's| |\n|g' | sort | uniq); do
+    # Not every display manager writes the utmp entries that users(1) reads, so ask logind.
+    for user in $(loginctl list-sessions --no-legend | awk '$6 ~ /^user/ { print $3 }' | sort -u); do
         # If no notification daemon is running (e.g. a TTY-only login), the call below makes the bus try to
         # start one, and an activation that never completes blocks pacman for the default 25 s timeout.
         # Give activation a short window instead, so daemons started on demand still show the popup.
