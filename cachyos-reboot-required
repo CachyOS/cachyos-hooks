@@ -42,13 +42,13 @@ _notify() {
 
 while read -r target; do
     case "$target" in
-        "$kernelname") _notify;;
+        "$kernelname"|"$kernelname"-nvidia*|"$kernelname"-zfs) _notify;;
         nvidia)
             [ "$kernelname" = "linux" ] && _notify;;
         nvidia-lts)
             [ "$kernelname" = "linux-lts" ] && _notify;;
-        linux-cachyos-nvidia*)
-            [[ "$kernelname" = linux-cachyos* ]] && _notify;;
+        # A kernel that is not running, or the headers of any kernel
+        linux|linux-hardened|linux-lts|linux-zen|linux-cachyos*|linux-cacule*) ;;
         btrfs-progs)
             [ -n "$(mount -t btrfs)" ] && _notify || : ;;
         xfsprogs)
